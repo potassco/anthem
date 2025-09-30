@@ -185,14 +185,14 @@ pub fn main() -> Result<()> {
                     path.push(format!("{}.lp", p.name));
                     let mut file = File::create(&path)
                         .with_context(|| format!("could not create file {}", path.display()))?;
-                    write!(file, "{}", p.program)
+                    write!(file, "#const n=0.\n{}", p.program)
                         .with_context(|| format!("could not write file {}", path.display()))?;
                     println!("saved file {}", path.display())
                 }
             } else {
                 for p in programs {
                     println!("% {}", p.name);
-                    print!("{}", p.program)
+                    print!("#const n=0.\n{}", p.program)
                 }
             };
 
