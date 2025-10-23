@@ -14,7 +14,7 @@ use {
         },
         convenience::{apply::Apply, compose::Compose},
         simplifying::fol::{classic::CLASSIC, ht::HT, intuitionistic::INTUITIONISTIC},
-        syntax_tree::{Node as _, asp, fol},
+        syntax_tree::{asp, fol, Node as _},
         translating::{
             completion::completion,
             counterexample::external::{
@@ -26,14 +26,14 @@ use {
             tau_star::tau_star,
         },
         verifying::{
-            prover::{Prover, Report, Status, Success, vampire::Vampire},
+            prover::{vampire::Vampire, Prover, Report, Status, Success},
             task::{
-                Task, external_equivalence::ExternalEquivalenceTask,
-                strong_equivalence::StrongEquivalenceTask,
+                external_equivalence::ExternalEquivalenceTask,
+                strong_equivalence::StrongEquivalenceTask, Task,
             },
         },
     },
-    anyhow::{Context, Result, anyhow},
+    anyhow::{anyhow, Context, Result},
     clap::Parser as _,
     either::Either,
     indexmap::IndexSet,
@@ -78,7 +78,7 @@ pub fn main() -> Result<()> {
 
         Command::Falsify {
             direction,
-            no_gc,
+            use_gc,
             save_files: out_dir,
             files,
         } => {
@@ -103,16 +103,25 @@ pub fn main() -> Result<()> {
 
             // TODO: could be optimised to only use guess and check in a specific direction
             // i.e. if only right is not private weakly stratified we only need guess and check for the left -> right direction
-            let mut use_guess_and_check = false;
+
+            // determine if guess and check procedure is required by programs
+            let mut needs_guess_and_check = false;
             if !left.is_private_weakly_stratified(&user_guide) {
                 println!("the left program is not private weakly stratified\n{left}");
-                use_guess_and_check = !no_gc;
+                needs_guess_and_check = true;
             }
             if !right.is_private_weakly_stratified(&user_guide) {
                 println!("the right program is not private weakly stratified\n{right}");
-                use_guess_and_check = !no_gc;
+                needs_guess_and_check = true;
             }
-            if use_guess_and_check {
+
+            // determine whether guess and check is actually used
+            // user set value (use_gc) overwrites needs_guess_and_check computed above
+            let mut use_guess_and_check = false;
+            if let Some(x) = use_gc {
+                use_guess_and_check = x;
+            } else if needs_guess_and_check {
+                use_guess_and_check = true;
                 println!(
                     "using the guess and check transformation (at least one program is not private weakly stratified)\n"
                 )
