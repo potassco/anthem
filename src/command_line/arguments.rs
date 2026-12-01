@@ -150,6 +150,7 @@ pub enum Command {
 pub enum Normalization {
     #[default]
     NumericNormal,
+    MakeCompletable,
 }
 
 #[derive(Copy, Clone, Debug, Default, Hash, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]

@@ -8,8 +8,10 @@ use {
             },
             files::Files,
         },
-        convenience::{apply::Apply, compose::Compose},
-        normalizing::asp::numeric_normal::numeric_normal_form,
+        convenience::{apply::Apply, compose::Compose, fresh_names::FreshVariables},
+        normalizing::{
+            asp::numeric_normal::numeric_normal_form, fol::completable::make_completable,
+        },
         simplifying::fol::sigma_0::{classic::CLASSIC, ht::HT, intuitionistic::INTUITIONISTIC},
         syntax_tree::{Node as _, asp::mini_gringo as asp, fol::sigma_0 as fol},
         translating::{
@@ -54,11 +56,25 @@ pub fn main() -> Result<()> {
         }
 
         Command::Normalize { with, input } => {
-            let program = input.map_or_else(asp::Program::from_stdin, asp::Program::from_file)?;
-            let normalized_program = match with {
-                Normalization::NumericNormal => numeric_normal_form(program),
-            };
-            print!("{normalized_program}");
+            match with {
+                Normalization::NumericNormal => {
+                    let program =
+                        input.map_or_else(asp::Program::from_stdin, asp::Program::from_file)?;
+                    let normalized_program = numeric_normal_form(program);
+                    print!("{normalized_program}");
+                }
+
+                Normalization::MakeCompletable => {
+                    let theory =
+                        input.map_or_else(fol::Theory::from_stdin, fol::Theory::from_file)?;
+                    let max_arity = theory.max_arity();
+                    let fresh_var_names = theory.variables().choose_fresh_variables("V", max_arity);
+                    match make_completable(theory, &fresh_var_names) {
+                        Some(completable_theory) => print!("{completable_theory}"),
+                        None => print!("theory is not completable"),
+                    }
+                }
+            }
 
             Ok(())
         }
