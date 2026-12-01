@@ -649,6 +649,8 @@ fn val(
         }
         asp::Term::UnaryOperation { op, arg } => match op {
             asp::UnaryOperator::Negative => {
+                taken_variables.insert(ivar.clone());
+                taken_variables.insert(jvar.clone());
                 let lhs = asp::Term::BasicSymbol(asp::BasicSymbol::Numeral(0)); // Shorthand for 0 - t
                 let valti = val(lhs, ivar.clone(), taken_variables.clone(), dialect); // val_t1(I)
                 let valtj = val(*arg, jvar.clone(), taken_variables, dialect); // val_t2(J)
@@ -656,40 +658,41 @@ fn val(
                     valti,
                     valtj,
                     asp::BinaryOperator::Subtract,
-                    ivar.clone(),
-                    jvar.clone(),
+                    ivar,
+                    jvar,
                     z,
                 )
             }
             asp::UnaryOperator::AbsoluteValue => {
+                taken_variables.insert(ivar.clone());
                 let valti = val(*arg, ivar.clone(), taken_variables.clone(), dialect); // val_t1(I)
                 construct_absolute_value_formula(valti, ivar.clone(), z)
             }
         },
         asp::Term::BinaryOperation { op, lhs, rhs } => {
+            taken_variables.insert(ivar.clone());
+            taken_variables.insert(jvar.clone());
             let valti = val(*lhs, ivar.clone(), taken_variables.clone(), dialect); // val_t1(I)
-            let valtj = val(*rhs, jvar.clone(), taken_variables, dialect); // val_t2(J)
+            let valtj = val(*rhs, jvar.clone(), taken_variables.clone(), dialect); // val_t2(J)
             match op {
                 asp::BinaryOperator::Add
                 | asp::BinaryOperator::Subtract
-                | asp::BinaryOperator::Multiply => construct_total_function_formula(
-                    valti,
-                    valtj,
-                    op,
-                    ivar.clone(),
-                    jvar.clone(),
-                    z,
-                ),
+                | asp::BinaryOperator::Multiply => {
+                    construct_total_function_formula(valti, valtj, op, ivar, jvar, z)
+                }
                 asp::BinaryOperator::Divide | asp::BinaryOperator::Modulo => match dialect {
-                    Dialect::GringoFive => construct_gfive_partial_function_formula(
-                        valti,
-                        valtj,
-                        op,
-                        ivar.clone(),
-                        jvar.clone(),
-                        kvar.clone(),
-                        z,
-                    ),
+                    Dialect::GringoFive => {
+                        taken_variables.insert(kvar.clone());
+                        construct_gfive_partial_function_formula(
+                            valti,
+                            valtj,
+                            op,
+                            ivar.clone(),
+                            jvar.clone(),
+                            kvar.clone(),
+                            z,
+                        )
+                    }
                     Dialect::GringoSix => construct_gsix_partial_function_formula(
                         valti,
                         valtj,
@@ -699,14 +702,17 @@ fn val(
                         z,
                     ),
                 },
-                asp::BinaryOperator::Interval => construct_interval_formula(
-                    valti,
-                    valtj,
-                    ivar.clone(),
-                    jvar.clone(),
-                    kvar.clone(),
-                    z,
-                ),
+                asp::BinaryOperator::Interval => {
+                    taken_variables.insert(kvar.clone());
+                    construct_interval_formula(
+                        valti,
+                        valtj,
+                        ivar.clone(),
+                        jvar.clone(),
+                        kvar.clone(),
+                        z,
+                    )
+                }
             }
         }
     }
@@ -1082,7 +1088,7 @@ mod tests {
                 "3 - (1..5)",
                 Dialect::GringoFive,
                 "Z1",
-                "exists I$i J$i (Z1$g = I$i - J$i and I$i = 3 and exists I1$i J1$i K1$i (I1$i = 1 and J1$i = 5 and J$i = K1$i and I1$i <= K1$i <= J1$i))",
+                "exists I$i J$i (Z1$g = I$i - J$i and I$i = 3 and exists I1$i J1$i K$i (I1$i = 1 and J1$i = 5 and J$i = K$i and I1$i <= K$i <= J1$i))",
             ),
         ] {
             let left = valtz(
@@ -1137,7 +1143,7 @@ mod tests {
             (
                 "p(X,-(1..5))",
                 Dialect::GringoFive,
-                "exists Z Z1 (Z = X and exists I$i J$i (Z1 = I$i - J$i and I$i = 0 and exists I1$i J1$i K1$i (I1$i = 1 and J1$i = 5  and J$i = K1$i and I1$i <= K1$i <= J1$i)) and p(Z,Z1))",
+                "exists Z Z1 (Z = X and exists I$i J$i (Z1 = I$i - J$i and I$i = 0 and exists I1$i J1$i K$i (I1$i = 1 and J1$i = 5  and J$i = K$i and I1$i <= K$i <= J1$i)) and p(Z,Z1))",
             ),
             (
                 "p(1/0)",
