@@ -205,7 +205,7 @@ mod unstable {
             taken_vars.push(var.name.to_string());
         }
         let mut fresh_vars = Vec::<String>::new();
-        let arity_bound = match taken_vars.contains(&variant.to_string()) {
+        let arity_bound = match taken_vars.iter().any(|i| i == variant) {
             true => arity + 1,
             false => {
                 fresh_vars.push(variant.to_string());

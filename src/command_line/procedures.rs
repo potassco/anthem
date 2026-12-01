@@ -3,17 +3,20 @@ use {
         analyzing::{regularity::Regularity as _, tightness::Tightness},
         command_line::{
             arguments::{
-                Arguments, Command, Equivalence, Output, ParseAs, Property,
+                Arguments, Command, Equivalence, Normalization, Output, ParseAs, Property,
                 SimplificationPortfolio, SimplificationStrategy, Translation,
             },
             files::Files,
         },
-        convenience::{apply::Apply, compose::Compose},
+        convenience::{apply::Apply, compose::Compose, fresh_names::FreshVariables},
+        normalizing::{
+            asp::numeric_normal::numeric_normal_form, fol::completable::make_completable,
+        },
         simplifying::fol::sigma_0::{classic::CLASSIC, ht::HT, intuitionistic::INTUITIONISTIC},
         syntax_tree::{Node as _, asp::mini_gringo as asp, fol::sigma_0 as fol},
         translating::{
             classical_reduction::{completion::Completion as _, gamma::Gamma as _},
-            formula_representation::{mu::Mu as _, natural::Natural as _, tau_star::TauStar as _},
+            formula_representation::{numeric_natural::numeric_natural, tau_star::TauStar as _},
         },
         verifying::{
             prover::{Prover, Report, Status, Success, vampire::Vampire},
@@ -46,6 +49,30 @@ pub fn main() -> Result<()> {
                         input.map_or_else(asp::Program::from_stdin, asp::Program::from_file)?;
                     let is_tight = program.is_tight();
                     println!("{is_tight}");
+                }
+            }
+
+            Ok(())
+        }
+
+        Command::Normalize { with, input } => {
+            match with {
+                Normalization::NumericNormal => {
+                    let program =
+                        input.map_or_else(asp::Program::from_stdin, asp::Program::from_file)?;
+                    let normalized_program = numeric_normal_form(program);
+                    print!("{normalized_program}");
+                }
+
+                Normalization::MakeCompletable => {
+                    let theory =
+                        input.map_or_else(fol::Theory::from_stdin, fol::Theory::from_file)?;
+                    let max_arity = theory.max_arity();
+                    let fresh_var_names = theory.variables().choose_fresh_variables("V", max_arity);
+                    match make_completable(theory, &fresh_var_names) {
+                        Some(completable_theory) => print!("{completable_theory}"),
+                        None => print!("theory is not completable"),
+                    }
                 }
             }
 
@@ -126,7 +153,11 @@ pub fn main() -> Result<()> {
             Ok(())
         }
 
-        Command::Translate { with, input } => {
+        Command::Translate {
+            with,
+            input,
+            dialect,
+        } => {
             match with {
                 Translation::Completion => {
                     let theory =
@@ -144,26 +175,18 @@ pub fn main() -> Result<()> {
                     print!("{gamma_theory}")
                 }
 
-                Translation::Mu => {
+                Translation::NumericNatural => {
                     let program =
                         input.map_or_else(asp::Program::from_stdin, asp::Program::from_file)?;
-                    let theory = program.mu();
-                    print!("{theory}")
-                }
-
-                Translation::Natural => {
-                    let program =
-                        input.map_or_else(asp::Program::from_stdin, asp::Program::from_file)?;
-                    let theory = program
-                        .natural()
-                        .context("the given program is not regular")?;
+                    let normalized_program = numeric_normal_form(program);
+                    let theory = numeric_natural(normalized_program, dialect);
                     print!("{theory}")
                 }
 
                 Translation::TauStar => {
                     let program =
                         input.map_or_else(asp::Program::from_stdin, asp::Program::from_file)?;
-                    let theory = program.tau_star();
+                    let theory = program.tau_star(dialect);
                     print!("{theory}")
                 }
             }
@@ -176,6 +199,8 @@ pub fn main() -> Result<()> {
             decomposition,
             direction,
             formula_representation,
+            program_dialect,
+            spec_dialect,
             bypass_tightness,
             no_simplify,
             no_eq_break,
@@ -204,6 +229,8 @@ pub fn main() -> Result<()> {
                             .right()
                             .ok_or(anyhow!("no right program was provided"))?,
                     )?,
+                    program_dialect,
+                    spec_dialect,
                     decomposition,
                     formula_representation,
                     direction,
@@ -235,6 +262,8 @@ pub fn main() -> Result<()> {
                         .proof_outline()
                         .map(fol::Specification::from_file)
                         .unwrap_or_else(|| Ok(fol::Specification::empty()))?,
+                    program_dialect,
+                    spec_dialect,
                     decomposition,
                     formula_representation,
                     direction,
