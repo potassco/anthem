@@ -833,7 +833,14 @@ impl Formula {
                 vars.extend(rhs.variables());
                 vars
             }
-            Formula::QuantifiedFormula { formula, .. } => formula.variables(),
+            Formula::QuantifiedFormula {
+                formula,
+                quantification: Quantification { variables, .. },
+            } => {
+                let mut vars = formula.variables();
+                vars.extend(variables.iter().cloned());
+                vars
+            }
         }
     }
 
