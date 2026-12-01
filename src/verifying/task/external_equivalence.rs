@@ -355,6 +355,7 @@ impl ExternalEquivalenceTask {
         }
     }
 
+    #[allow(clippy::result_large_err)]
     fn ensure_placeholder_name_uniqueness(
         &self,
     ) -> Result<(), ExternalEquivalenceTaskWarning, ExternalEquivalenceTaskError> {
@@ -375,6 +376,7 @@ impl ExternalEquivalenceTask {
         Ok(WithWarnings::flawless(()))
     }
 
+    #[allow(clippy::result_large_err)]
     fn ensure_assumptions_only_contain_valid_predicates(
         &self,
         formulas: &Vec<fol::AnnotatedFormula>,
@@ -421,6 +423,7 @@ impl ExternalEquivalenceTask {
         Ok(WithWarnings::flawless(()))
     }
 
+    #[allow(clippy::result_large_err)]
     fn ensure_specs_only_contain_valid_predicates(
         &self,
         formulas: &Vec<fol::AnnotatedFormula>,
@@ -446,6 +449,7 @@ impl ExternalEquivalenceTask {
         Ok(WithWarnings::flawless(()))
     }
 
+    #[allow(clippy::result_large_err)]
     fn ensure_user_guide_assumptions_only_contain_input_symbols(
         &self,
         formulas: &Vec<fol::AnnotatedFormula>,
@@ -504,6 +508,7 @@ impl ExternalEquivalenceTask {
 
     // Returns the predicates defined by the definitions in the specification if they form a valid sequence, else returns an error
     // A sequence is valid if each definition defines a fresh predicate and its RHS contains only input predicates and previously defined predicates
+    #[allow(clippy::result_large_err)]
     fn ensure_valid_definition_sequence(
         specification: &Vec<fol::AnnotatedFormula>,
         user_guide: &fol::UserGuide,

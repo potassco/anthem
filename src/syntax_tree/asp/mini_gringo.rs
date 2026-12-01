@@ -635,7 +635,7 @@ impl Program {
         functions
     }
 
-    pub fn max_arity(&self) -> usize {
+    pub fn max_head_arity(&self) -> usize {
         let mut max_arity = 0;
         for rule in self.rules.iter() {
             let head_arity = rule.head.arity();

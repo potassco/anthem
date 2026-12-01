@@ -1054,6 +1054,18 @@ impl Theory {
         }
         vars
     }
+
+    pub fn max_arity(&self) -> usize {
+        if self.formulas.is_empty() {
+            0
+        } else {
+            self.predicates()
+                .iter()
+                .max_by_key(|&p| p.arity)
+                .unwrap()
+                .arity
+        }
+    }
 }
 
 impl FromIterator<Formula> for Theory {
